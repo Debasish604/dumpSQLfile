@@ -1,29 +1,42 @@
 -- File: sales_analysis_query.sql
--- Purpose: To analyze retail sales by joining multiple tables
+-- Purpose: To analyze retail sales and load transformed data into a summary table
 -- Author: Debasish Sahoo
 -- Date: 2025-11-10
 
+INSERT INTO Sales_Analysis_Final (
+    customer_id,
+    customer_full_name,
+    email_domain,
+    order_id,
+    order_date,
+    total_amount_usd,
+    product_name_upper,
+    category,
+    store_name_city,
+    sales_rep_name,
+    department,
+    shipment_id,
+    shipment_date,
+    delivery_status
+)
 SELECT 
     c.customer_id,
-    c.customer_name,
-    c.email,
+    CONCAT(UPPER(c.customer_name), ' - ', c.customer_id) AS customer_full_name,
+    SUBSTRING_INDEX(c.email, '@', -1) AS email_domain,
     o.order_id,
-    o.order_date,
-    o.total_amount,
-    p.product_id,
-    p.product_name,
+    DATE_FORMAT(o.order_date, '%Y-%m-%d') AS order_date,
+    ROUND(o.total_amount * 1.12, 2) AS total_amount_usd,  -- assume conversion to USD
+    UPPER(p.product_name) AS product_name_upper,
     p.category,
-    p.unit_price,
-    s.store_id,
-    s.store_name,
-    s.city,
-    e.employee_id,
-    e.first_name AS employee_first_name,
-    e.last_name AS employee_last_name,
+    CONCAT(s.store_name, ' (', s.city, ')') AS store_name_city,
+    CONCAT(e.first_name, ' ', e.last_name) AS sales_rep_name,
     e.department,
     sh.shipment_id,
-    sh.shipment_date,
-    sh.delivery_status
+    DATE_FORMAT(sh.shipment_date, '%d-%m-%Y') AS shipment_date,
+    CASE 
+        WHEN sh.delivery_status = 'Delivered' THEN 'Completed'
+        ELSE 'Pending'
+    END AS delivery_status
 FROM Customers AS c
 INNER JOIN Orders AS o
     ON c.customer_id = o.customer_id
